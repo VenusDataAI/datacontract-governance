@@ -1,0 +1,18 @@
+database:
+  lineage_db_path: "${LINEAGE_DB_PATH:lineage.db}"
+
+data:
+  bronze_path: "${BRONZE_PATH:data/bronze}"
+  silver_path: "${SILVER_PATH:data/silver}"
+  gold_path: "${GOLD_PATH:data/gold}"
+
+contracts:
+  base_path: "${CONTRACTS_PATH:contracts}"
+
+logging:
+  level: "${LOG_LEVEL:INFO}"
+  format: "json"
+
+alerts:
+  slack_webhook_url: "${SLACK_WEBHOOK_URL:}"
+  enabled: "${ALERTS_ENABLED:true}"

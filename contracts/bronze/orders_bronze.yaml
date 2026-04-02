@@ -1,0 +1,99 @@
+dataContractSpecification: "0.9.3"
+id: "orders_bronze_v1"
+info:
+  title: "Orders Bronze"
+  version: "1.0.0"
+  description: "Raw orders ingested from source systems - no transformations applied"
+  owner: "data-engineering@company.com"
+  contact:
+    name: "Data Engineering Team"
+    email: "data-engineering@company.com"
+
+terms:
+  usage: "Internal use only - raw layer"
+  limitations: "Not for direct business reporting"
+  billing: "free"
+  noticePeriod: "P3M"
+
+schema:
+  - name: "order_id"
+    type: "string"
+    required: true
+    unique: true
+    description: "Unique identifier for the order"
+  - name: "customer_id"
+    type: "string"
+    required: true
+    description: "Customer identifier"
+  - name: "order_date"
+    type: "string"
+    required: true
+    description: "Order date as raw string from source"
+  - name: "status"
+    type: "string"
+    required: true
+    description: "Order status code"
+  - name: "total_amount"
+    type: "string"
+    required: false
+    description: "Total order amount as raw string"
+  - name: "product_ids"
+    type: "string"
+    required: false
+    description: "Comma-separated product IDs"
+  - name: "region"
+    type: "string"
+    required: false
+    description: "Geographic region code"
+  - name: "_ingested_at"
+    type: "string"
+    required: false
+    description: "Timestamp when record was ingested"
+  - name: "_source_file"
+    type: "string"
+    required: false
+    description: "Source file path"
+
+quality:
+  rules:
+    - name: "order_id_not_null"
+      column: "order_id"
+      type: "not_null"
+      severity: "error"
+    - name: "customer_id_not_null"
+      column: "customer_id"
+      type: "not_null"
+      severity: "error"
+    - name: "order_date_not_null"
+      column: "order_date"
+      type: "not_null"
+      severity: "error"
+    - name: "status_not_null"
+      column: "status"
+      type: "not_null"
+      severity: "error"
+    - name: "status_accepted_values"
+      column: "status"
+      type: "accepted_values"
+      severity: "warning"
+      config:
+        values: ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED", "RETURNED"]
+    - name: "order_id_unique"
+      column: "order_id"
+      type: "unique"
+      severity: "warning"
+
+sla:
+  freshness_hours: 4
+  max_row_count_drift_pct: 20
+  completeness_pct: 95
+
+composite_key:
+  - "order_id"
+
+metadata:
+  layer: "bronze"
+  source_system: "orders-api"
+  tags: ["orders", "raw", "bronze"]
+  created_at: "2024-01-01"
+  updated_at: "2024-01-01"

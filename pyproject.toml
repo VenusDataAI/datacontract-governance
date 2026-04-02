@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "datacontract-governance"
+version = "0.1.0"
+description = "DataContract-Driven Lakehouse Governance Framework"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Data Engineering Team" }]
+
+dependencies = [
+    "pandas>=2.2.0",
+    "pyarrow>=15.0.0",
+    "pydantic>=2.6.0",
+    "pyyaml>=6.0.1",
+    "requests>=2.31.0",
+    "structlog>=24.1.0",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-mock>=3.12.0",
+    "pytest-cov>=4.1.0",
+    "coverage>=7.4.0",
+    "requests-mock>=1.11.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=validators --cov=pipelines --cov=lineage --cov=alerts --cov-report=term-missing --cov-report=xml --cov-fail-under=80"
+log_cli = true
+log_cli_level = "INFO"
+
+[tool.coverage.run]
+source = ["validators", "pipelines", "lineage", "alerts"]
+omit = ["tests/*", "*/__init__.py"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["validators", "pipelines", "lineage", "alerts"]

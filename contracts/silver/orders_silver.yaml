@@ -1,0 +1,123 @@
+dataContractSpecification: "0.9.3"
+id: "orders_silver_v1"
+info:
+  title: "Orders Silver"
+  version: "1.0.0"
+  description: "Cleansed and typed orders data - deduplicated, standardized types"
+  owner: "data-engineering@company.com"
+  contact:
+    name: "Data Engineering Team"
+    email: "data-engineering@company.com"
+
+terms:
+  usage: "Internal analytics and downstream processing"
+  limitations: "Not for external sharing"
+  billing: "free"
+  noticePeriod: "P3M"
+
+schema:
+  - name: "order_id"
+    type: "string"
+    required: true
+    unique: true
+    description: "Unique identifier for the order"
+  - name: "customer_id"
+    type: "string"
+    required: true
+    description: "Customer identifier"
+  - name: "order_date"
+    type: "timestamp"
+    required: true
+    description: "Order date as parsed timestamp"
+  - name: "status"
+    type: "string"
+    required: true
+    description: "Normalized order status"
+  - name: "total_amount"
+    type: "double"
+    required: false
+    description: "Total order amount as numeric"
+  - name: "product_ids"
+    type: "string"
+    required: false
+    description: "Comma-separated product IDs"
+  - name: "region"
+    type: "string"
+    required: false
+    description: "Geographic region code"
+  - name: "_ingested_at"
+    type: "timestamp"
+    required: true
+    description: "Timestamp when record was ingested to bronze"
+  - name: "_source_file"
+    type: "string"
+    required: true
+    description: "Source file path in bronze layer"
+  - name: "_row_hash"
+    type: "string"
+    required: true
+    description: "MD5 hash of the row for dedup detection"
+  - name: "_processed_at"
+    type: "timestamp"
+    required: true
+    description: "Timestamp when record was processed to silver"
+
+quality:
+  rules:
+    - name: "order_id_not_null"
+      column: "order_id"
+      type: "not_null"
+      severity: "error"
+    - name: "customer_id_not_null"
+      column: "customer_id"
+      type: "not_null"
+      severity: "error"
+    - name: "order_date_not_null"
+      column: "order_date"
+      type: "not_null"
+      severity: "error"
+    - name: "status_not_null"
+      column: "status"
+      type: "not_null"
+      severity: "error"
+    - name: "status_accepted_values"
+      column: "status"
+      type: "accepted_values"
+      severity: "error"
+      config:
+        values: ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED", "RETURNED"]
+    - name: "order_id_unique"
+      column: "order_id"
+      type: "unique"
+      severity: "error"
+    - name: "total_amount_min"
+      column: "total_amount"
+      type: "min"
+      severity: "warning"
+      config:
+        value: 0.0
+    - name: "total_amount_max"
+      column: "total_amount"
+      type: "max"
+      severity: "warning"
+      config:
+        value: 1000000.0
+    - name: "row_hash_not_null"
+      column: "_row_hash"
+      type: "not_null"
+      severity: "error"
+
+sla:
+  freshness_hours: 6
+  max_row_count_drift_pct: 15
+  completeness_pct: 99
+
+composite_key:
+  - "order_id"
+
+metadata:
+  layer: "silver"
+  source_table: "orders_bronze"
+  tags: ["orders", "cleansed", "silver"]
+  created_at: "2024-01-01"
+  updated_at: "2024-01-01"

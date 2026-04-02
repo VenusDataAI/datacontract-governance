@@ -1,0 +1,108 @@
+# Azure DevOps Pipeline: DataContract Governance Quality Gate
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+      - "feature/*"
+      - "fix/*"
+  paths:
+    include:
+      - contracts/**
+      - validators/**
+      - pipelines/**
+      - lineage/**
+      - alerts/**
+      - tests/**
+
+pool:
+  vmImage: "ubuntu-latest"
+
+variables:
+  PYTHON_VERSION: "3.11"
+  CONTRACTS_PATH: "contracts"
+  LOG_LEVEL: "INFO"
+
+stages:
+  - stage: QualityGate
+    displayName: "DataContract Quality Gate"
+    jobs:
+      - job: RunTests
+        displayName: "Run Tests & Contract Validation"
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: "$(PYTHON_VERSION)"
+            displayName: "Set up Python $(PYTHON_VERSION)"
+
+          - script: |
+              python -m pip install --upgrade pip
+              pip install -e ".[dev]"
+            displayName: "Install dependencies"
+
+          - script: |
+              python -m pytest tests/ \
+                --cov=validators --cov=pipelines --cov=lineage --cov=alerts \
+                --cov-report=xml --cov-report=term-missing \
+                --cov-fail-under=80 \
+                --junitxml=test-results.xml \
+                -v
+            displayName: "Run pytest suite"
+            env:
+              CONTRACTS_PATH: $(CONTRACTS_PATH)
+              LOG_LEVEL: $(LOG_LEVEL)
+
+          - task: PublishTestResults@2
+            inputs:
+              testResultsFiles: "test-results.xml"
+              testRunTitle: "DataContract Governance Tests"
+            condition: always()
+            displayName: "Publish test results"
+
+          - task: PublishCodeCoverageResults@2
+            inputs:
+              summaryFileLocation: "coverage.xml"
+            condition: always()
+            displayName: "Publish coverage"
+
+      - job: ValidateContracts
+        displayName: "Validate All Contracts"
+        dependsOn: RunTests
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: "$(PYTHON_VERSION)"
+            displayName: "Set up Python $(PYTHON_VERSION)"
+
+          - script: |
+              pip install -e ".[dev]"
+            displayName: "Install dependencies"
+
+          - script: |
+              python - <<'EOF'
+              import sys
+              from pathlib import Path
+              from validators.contract_validator import ContractValidator
+
+              contracts_root = Path("contracts")
+              errors = []
+              for yaml_file in contracts_root.rglob("*.yaml"):
+                  print(f"Validating contract: {yaml_file}")
+                  try:
+                      cv = ContractValidator(yaml_file)
+                      print(f"  OK: {cv.contract.id} (v{cv.contract.info.version})")
+                  except Exception as e:
+                      errors.append(f"{yaml_file}: {e}")
+                      print(f"  FAIL: {e}")
+
+              if errors:
+                  print(f"\n{len(errors)} contract(s) failed validation:")
+                  for err in errors:
+                      print(f"  - {err}")
+                  sys.exit(1)
+              else:
+                  print(f"\nAll contracts valid.")
+              EOF
+            displayName: "Validate contract schemas"
+            env:
+              CONTRACTS_PATH: $(CONTRACTS_PATH)
