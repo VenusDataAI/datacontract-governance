@@ -1,0 +1,116 @@
+dataContractSpecification: "0.9.3"
+id: "orders_gold_v1"
+info:
+  title: "Orders Gold"
+  version: "1.0.0"
+  description: "Aggregated orders metrics for business reporting"
+  owner: "data-analytics@company.com"
+  contact:
+    name: "Data Analytics Team"
+    email: "data-analytics@company.com"
+
+terms:
+  usage: "Business reporting and dashboards"
+  limitations: "Read-only for analysts"
+  billing: "free"
+  noticePeriod: "P6M"
+
+schema:
+  - name: "region"
+    type: "string"
+    required: true
+    description: "Geographic region"
+  - name: "order_date"
+    type: "date"
+    required: true
+    description: "Order date (day grain)"
+  - name: "status"
+    type: "string"
+    required: true
+    description: "Order status"
+  - name: "order_count"
+    type: "long"
+    required: true
+    description: "Number of orders"
+  - name: "total_revenue"
+    type: "double"
+    required: true
+    description: "Sum of total_amount"
+  - name: "avg_order_value"
+    type: "double"
+    required: true
+    description: "Average order value"
+  - name: "unique_customers"
+    type: "long"
+    required: true
+    description: "Count of distinct customers"
+  - name: "_aggregated_at"
+    type: "timestamp"
+    required: true
+    description: "When aggregation was computed"
+
+quality:
+  rules:
+    - name: "region_not_null"
+      column: "region"
+      type: "not_null"
+      severity: "error"
+    - name: "order_date_not_null"
+      column: "order_date"
+      type: "not_null"
+      severity: "error"
+    - name: "order_count_not_null"
+      column: "order_count"
+      type: "not_null"
+      severity: "error"
+    - name: "total_revenue_not_null"
+      column: "total_revenue"
+      type: "not_null"
+      severity: "error"
+    - name: "order_count_min"
+      column: "order_count"
+      type: "min"
+      severity: "error"
+      config:
+        value: 0
+    - name: "total_revenue_min"
+      column: "total_revenue"
+      type: "min"
+      severity: "error"
+      config:
+        value: 0.0
+    - name: "avg_order_value_min"
+      column: "avg_order_value"
+      type: "min"
+      severity: "warning"
+      config:
+        value: 0.0
+    - name: "unique_customers_min"
+      column: "unique_customers"
+      type: "min"
+      severity: "warning"
+      config:
+        value: 0
+    - name: "status_accepted_values"
+      column: "status"
+      type: "accepted_values"
+      severity: "error"
+      config:
+        values: ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED", "RETURNED"]
+
+sla:
+  freshness_hours: 24
+  max_row_count_drift_pct: 10
+  completeness_pct: 100
+
+composite_key:
+  - "region"
+  - "order_date"
+  - "status"
+
+metadata:
+  layer: "gold"
+  source_table: "orders_silver"
+  tags: ["orders", "aggregated", "gold", "reporting"]
+  created_at: "2024-01-01"
+  updated_at: "2024-01-01"
